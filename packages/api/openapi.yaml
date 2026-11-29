@@ -1230,6 +1230,13 @@ paths:
           in: query
           description: URL-encoded JSON object of metadata filters (string or string[] values).
           schema: { type: string }
+        - name: mode
+          in: query
+          description: |
+            Which retrieval arm(s) run. `hybrid` (default) fuses vector and
+            full-text results with RRF; `vector` and `text` run one arm only
+            (used to evaluate each arm separately). `text` needs no embedding.
+          schema: { type: string, enum: [hybrid, vector, text], default: hybrid }
       responses:
         '200':
           description: Ranked chunks for the query.
@@ -1237,7 +1244,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/SearchResult' }
         '400':
-          description: Missing `q`, both scopes given, or malformed `filters`.
+          description: Missing `q`, both scopes given, malformed `filters`, or an unknown `mode`.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SimpleError' }
@@ -1681,6 +1688,7 @@ components:
           items: { $ref: '#/components/schemas/SearchHit' }
         query: { type: string }
         limit: { type: integer }
+        mode: { type: string, enum: [hybrid, vector, text] }
 
     AskTurn:
       type: object
