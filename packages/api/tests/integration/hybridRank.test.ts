@@ -14,7 +14,7 @@
 import './_env';
 import { randomUUID } from 'node:crypto';
 import { pool } from '../../src/db';
-import { rrfSearch } from '../../src/rag/retrieve';
+import { rrfSearch, type SearchMode } from '../../src/rag/retrieve';
 
 const HAS_DB = !!process.env.TEST_DATABASE_URL;
 const suite = HAS_DB ? describe : describe.skip;
@@ -109,5 +109,58 @@ suite('hybrid retrieval ranks the true-match chunk first (real pgvector)', () =>
       limit:       10,
     });
     expect(second).toEqual(results);
+  });
+
+  // mode switch: each arm can be run alone. Chunks 0 and 1 already exist from
+  // the test above (0 = matches both arms, 1 = matches neither). Two more
+  // isolate the arms: chunk 2 matches the full-text query but sits far from
+  // the query vector; chunk 3 sits on the query vector but shares no words.
+  it('mode=vector / mode=text run one arm each; hybrid runs both', async () => {
+    const TEXT_ONLY_CONTENT =
+      'The velmora act: quarterly compliance audits are scheduled by the ' +
+      'regional office.';
+    const VECTOR_ONLY_CONTENT =
+      'Gravel pits require seasonal drainage inspections before winter.';
+
+    await pool.query(
+      'INSERT INTO file_chunks (file_id, org_id, chunk_index, content, embedding, token_count) ' +
+      'VALUES ($1, $2, 2, $3, $4::vector, 24)',
+      [fileId, orgId, TEXT_ONLY_CONTENT, `[${buildBasisVector(2).join(',')}]`],
+    );
+    await pool.query(
+      'INSERT INTO file_chunks (file_id, org_id, chunk_index, content, embedding, token_count) ' +
+      'VALUES ($1, $2, 3, $3, $4::vector, 24)',
+      [fileId, orgId, VECTOR_ONLY_CONTENT, `[${TRUE_EMBEDDING.join(',')}]`],
+    );
+
+    const run = async (mode?: SearchMode) =>
+      (await rrfSearch({
+        orgId,
+        query:       QUERY,
+        queryVector: TRUE_EMBEDDING,
+        limit:       10,
+        mode,
+      })).map(r => r.chunkIndex).sort();
+
+    expect(await run('vector')).toEqual([0, 3]);
+    expect(await run('text')).toEqual([0, 2]);
+    expect(await run('hybrid')).toEqual([0, 2, 3]);
+    // Omitting mode keeps the old behaviour: hybrid.
+    expect(await run()).toEqual([0, 2, 3]);
+
+    // Text mode needs no query vector at all.
+    const noVector = await rrfSearch({ orgId, query: QUERY, limit: 10, mode: 'text' });
+    expect(noVector.map(r => r.chunkIndex).sort()).toEqual([0, 2]);
+
+    // The other modes still demand one.
+    await expect(
+      rrfSearch({ orgId, query: QUERY, limit: 10, mode: 'vector' }),
+    ).rejects.toThrow('queryVector is required');
+
+    // Single-arm score = one RRF contribution: 1/(60 + rank).
+    const single = await rrfSearch({
+      orgId, query: QUERY, queryVector: TRUE_EMBEDDING, limit: 10, mode: 'text',
+    });
+    expect(Number(single[0].rrfScore)).toBeLessThan(1 / (60 + 1) + 1e-9);
   });
 });

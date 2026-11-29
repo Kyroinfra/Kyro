@@ -28,6 +28,13 @@ const RERANK_INPUT_LIMIT = 50;
 // noise; tighten via env without a redeploy.
 const VECTOR_DISTANCE_THRESHOLD = config.vectorDistanceThreshold;
 
+// Which retrieval arm(s) run. 'hybrid' (the default) fuses both with RRF;
+// 'vector' / 'text' switch the other arm off so the eval harness can measure
+// each arm on its own. The values are a closed set: the SQL below only ever
+// sees the constants TRUE/FALSE derived from it, never request text.
+export const SEARCH_MODES = ['hybrid', 'vector', 'text'] as const;
+export type SearchMode = (typeof SEARCH_MODES)[number];
+
 export interface RetrievalResult {
   fileId:       string;
   fileName:     string;
@@ -40,9 +47,11 @@ export interface RetrievalResult {
 export interface RrfSearchOptions {
   orgId:       string;
   query:       string;
-  queryVector: number[];
+  /** Required unless mode === 'text' (the text arm needs no embedding). */
+  queryVector?: number[];
   fileIds?:    string[];
   limit:       number;
+  mode?:       SearchMode;
 }
 
 /**
@@ -51,7 +60,16 @@ export interface RrfSearchOptions {
  * descending RRF score (ties break by fileId/chunkIndex — deterministic).
  */
 export async function rrfSearch(opts: RrfSearchOptions): Promise<RetrievalResult[]> {
-  const { orgId, query, queryVector, fileIds, limit } = opts;
+  const { orgId, query, queryVector, fileIds, limit, mode = 'hybrid' } = opts;
+
+  if (mode !== 'text' && !queryVector) {
+    throw new Error(`rrfSearch: queryVector is required when mode is "${mode}"`);
+  }
+
+  // Constant booleans from the closed SearchMode union — a disabled arm is
+  // folded away by the planner (One-Time Filter: false), so it costs nothing.
+  const VECTOR_ARM_ON = mode === 'text'   ? 'FALSE' : 'TRUE';
+  const TEXT_ARM_ON   = mode === 'vector' ? 'FALSE' : 'TRUE';
 
   // Assign every parameter index BEFORE building the SQL string — deriving
   // them from params.length mid-construction silently corrupts the queries.
@@ -61,7 +79,8 @@ export async function rrfSearch(opts: RrfSearchOptions): Promise<RetrievalResult
   const P_ORG = params.length;
 
   // pgvector accepts the driver's string form when cast to ::vector.
-  params.push(`[${queryVector.join(',')}]`);
+  // (null in text mode: the vector arm is switched off and never reads it.)
+  params.push(queryVector ? `[${queryVector.join(',')}]` : null);
   const P_VECTOR = params.length;
 
   params.push(VECTOR_DISTANCE_THRESHOLD);
@@ -102,6 +121,7 @@ export async function rrfSearch(opts: RrfSearchOptions): Promise<RetrievalResult
             fc.org_id                            = $${P_ORG}
         AND f.org_id  IS NOT DISTINCT FROM $${P_ORG}
         AND f.status = 'ready' -- files still processing/failed never surface (#37)
+        AND ${VECTOR_ARM_ON}
         AND fc.embedding IS NOT NULL
         AND fc.embedding <=> $${P_VECTOR}::vector < $${P_THRESHOLD}::float8
         ${fileFilterClause}
@@ -126,6 +146,7 @@ export async function rrfSearch(opts: RrfSearchOptions): Promise<RetrievalResult
             fc.org_id  = $${P_ORG}
         AND f.org_id IS NOT DISTINCT FROM $${P_ORG}
         AND f.status = 'ready' -- files still processing/failed never surface (#37)
+        AND ${TEXT_ARM_ON}
         AND fc.text_search_vector @@ websearch_to_tsquery('english', $${P_QUERY})
         ${fileFilterClause}
       ORDER BY ts_rank(fc.text_search_vector, websearch_to_tsquery('english', $${P_QUERY})) DESC
@@ -176,6 +197,7 @@ export interface HybridSearchOptions {
   query:    string;
   fileIds?: string[];
   limit?:   number;
+  mode?:    SearchMode;
 }
 
 /**
@@ -185,9 +207,10 @@ export interface HybridSearchOptions {
  * final answer and no LLM calls are made beyond the query embedding.
  */
 export async function hybridSearch(opts: HybridSearchOptions): Promise<RetrievalResult[]> {
-  const { orgId, query, fileIds, limit = 10 } = opts;
+  const { orgId, query, fileIds, limit = 10, mode = 'hybrid' } = opts;
 
-  const [queryVector] = await embed([query]);
+  // Text-only search needs no embedding, so skip the Ollama round trip.
+  const queryVector = mode === 'text' ? undefined : (await embed([query]))[0];
 
   const wantsRerank = config.ragEnabled && config.rerankEnabled;
 
@@ -197,6 +220,7 @@ export async function hybridSearch(opts: HybridSearchOptions): Promise<Retrieval
     queryVector,
     fileIds,
     limit: wantsRerank ? RERANK_INPUT_LIMIT : limit,
+    mode,
   });
 
   if (candidates.length === 0) {return [];}

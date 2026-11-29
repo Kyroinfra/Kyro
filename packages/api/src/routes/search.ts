@@ -12,7 +12,7 @@
 
 import { Router, type Response } from 'express';
 import { requireScope, type AuthedRequest } from '../middleware/auth';
-import { hybridSearch } from '../rag/retrieve';
+import { hybridSearch, SEARCH_MODES } from '../rag/retrieve';
 import { resolveScope, isScopeError } from '../rag/scope';
 import { z } from 'zod';
 
@@ -23,6 +23,10 @@ const router = Router();
 //   ?filters=%7B%22document_type%22%3A%5B%22contract%22%2C%22amendment%22%5D%7D
 const filtersSchema = z.record(z.string(), z.union([z.string(), z.array(z.string())]));
 
+// ?mode=hybrid|vector|text — which retrieval arm(s) run. Defaults to hybrid.
+// 'vector' and 'text' exist so retrieval quality can be measured per arm.
+const modeSchema = z.enum(SEARCH_MODES).default('hybrid');
+
 router.get('/', requireScope('read'), async (req: AuthedRequest, res: Response) => {
   const orgId = req.orgId!;
   const q     = (req.query.q as string | undefined)?.trim();
@@ -31,6 +35,13 @@ router.get('/', requireScope('read'), async (req: AuthedRequest, res: Response) 
     res.status(400).json({ error: 'Query parameter "q" is required' });
     return;
   }
+
+  const parsedMode = modeSchema.safeParse(req.query.mode);
+  if (!parsedMode.success) {
+    res.status(400).json({ error: `mode must be one of: ${SEARCH_MODES.join(', ')}` });
+    return;
+  }
+  const mode = parsedMode.data;
 
   const limit = Math.min(parseInt((req.query.limit as string) || '10', 10), 50);
 
@@ -82,12 +93,14 @@ router.get('/', requireScope('read'), async (req: AuthedRequest, res: Response) 
     query:   q,
     fileIds: scope.fileIds,
     limit,
+    mode,
   });
 
   res.json({
     data:  results,
     query: q,
     limit,
+    mode,
   });
 });
 
