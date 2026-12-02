@@ -15,11 +15,15 @@ const { rerankModel: RERANK_MODEL } = config;
 // RERANK_INPUT_LIMIT up to 50 — minutes per query. Ollama serialises model
 // execution internally anyway, so a pool of 4 saturates a single model
 // instance without backpressure blowing up its queue (#35).
-const RERANK_CONCURRENCY = 4;
+export const RERANK_CONCURRENCY = 4;
 
 // Longer context = more accurate but slower; 512 chars (~128 tokens) is a
 // good default.
-const RERANK_CONTEXT_CHARS = 512;
+export const RERANK_CONTEXT_CHARS = 512;
+
+// Deterministic scoring: one digit, stop at the first token boundary.
+export const RERANK_TEMPERATURE = 0;
+export const RERANK_NUM_PREDICT = 4;
 
 export interface RerankCandidate {
   // Opaque ID — lets the caller identify this candidate back (typically
@@ -59,8 +63,8 @@ async function scoreOne(query: string, content: string): Promise<number> {
   ].join('\n');
 
   const data = await generate(prompt, RERANK_MODEL, {
-    temperature: 0,      // deterministic scoring
-    num_predict: 4,      // we only need 1–2 digits
+    temperature: RERANK_TEMPERATURE,
+    num_predict: RERANK_NUM_PREDICT,
     stop: ['\n', ' '],   // stop after the first token
   });
 

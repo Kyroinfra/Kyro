@@ -6,6 +6,8 @@ node_modules
 packages/web/build
 packages/web/.svelte-kit
 packages/api/dist
+packages/bench/results
+packages/bench/drafts
 
 # Environment files
 .env

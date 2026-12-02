@@ -9,12 +9,17 @@ import { z } from 'zod';
 
 const { chatModel: CHAT_MODEL } = config;
 
+// Answer generation: low temperature for factual grounding. Deterministic
+// enough for benchmarks, still readable for users.
+export const ASK_TEMPERATURE = 0.2;
+export const DEFAULT_TOP_K = 8;
+
 export const askSchema = z.object({
   filters: z.record(z.string(), z.union([z.string(), z.array(z.string())])).optional(),
   question:     z.string().min(1).max(2000),
   fileIds:      z.array(z.string().uuid()).max(20).optional(),
   collectionId: z.string().uuid().optional(),
-  topK:         z.number().int().min(1).max(20).optional().default(8),
+  topK:         z.number().int().min(1).max(20).optional().default(DEFAULT_TOP_K),
   model:        z.string().optional(),
   stream:       z.boolean().optional().default(true),
   // Conversation memory: prior user/assistant turns so follow-ups like
@@ -77,7 +82,7 @@ export async function* streamAnswer(
   opts:     AnswerOptions = {},
 ): AsyncGenerator<{ delta?: string; done?: boolean }> {
   const messages = buildChatMessages(question, sources, opts.history);
-  yield* chatStreaming(messages, opts.model ?? CHAT_MODEL, { temperature: 0.2 });
+  yield* chatStreaming(messages, opts.model ?? CHAT_MODEL, { temperature: ASK_TEMPERATURE });
 }
 
 /** Non-streaming fallback: returns the complete answer text. */
@@ -87,5 +92,5 @@ export async function answerOnce(
   opts:     AnswerOptions = {},
 ): Promise<string> {
   const messages = buildChatMessages(question, sources, opts.history);
-  return chat(messages, opts.model ?? CHAT_MODEL, { temperature: 0.2 });
+  return chat(messages, opts.model ?? CHAT_MODEL, { temperature: ASK_TEMPERATURE });
 }
