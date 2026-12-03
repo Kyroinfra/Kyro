@@ -4,7 +4,7 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Client, Pool } from 'pg';
 import config from '../config';
 
-export async function runMigrations(migrationsFolder = "./drizzle") {
+export async function runMigrations(migrationsFolder = './drizzle') {
     const pool = new Pool({
         connectionString: config.databaseUrl,
         max: 1,
