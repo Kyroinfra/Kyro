@@ -1,5 +1,5 @@
 /**
- * Must be the FIRST import of cli.ts.
+ * Must be the FIRST import of tiny.ts.
  *
  * packages/api's config module calls dotenv.config() at import time and reads
  * `.env` from the current working directory. In the bench container the vars
@@ -8,7 +8,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { REPO_ROOT } from './paths';
+
+const REPO_ROOT = path.resolve(__dirname, '../..');
 
 const envFile = path.join(REPO_ROOT, '.env');
 
@@ -20,8 +21,8 @@ if (fs.existsSync(envFile)) {
 }
 
 // compose.yml assembles DATABASE_URL from POSTGRES_* for the api service.
-// Mirror that for host-side commands (e.g. `bench list`), which only need the
-// config to validate; they never open a connection unless they ask for one.
+// Mirror that for host-side runs, where the config must validate before the
+// benchmark connects.
 if (!process.env.DATABASE_URL) {
   const { POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB } = process.env;
   if (POSTGRES_USER && POSTGRES_PASSWORD && POSTGRES_DB) {

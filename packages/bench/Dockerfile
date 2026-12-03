@@ -17,4 +17,4 @@ RUN CI=true pnpm install --frozen-lockfile
 COPY . .
 
 WORKDIR /app/packages/bench
-CMD ["pnpm", "bench", "list"]
+CMD ["pnpm", "bench:tiny"]

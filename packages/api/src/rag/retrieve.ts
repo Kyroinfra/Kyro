@@ -16,11 +16,11 @@ import { embed } from './ollama';
 import { rerank, type RerankCandidate } from './rerank';
 
 // From the original RRF paper (Cormack 2009).
-export const RRF_K = 60;
+const RRF_K = 60;
 
-export const CANDIDATE_LIMIT = 100;
+const CANDIDATE_LIMIT = 100;
 
-export const RERANK_INPUT_LIMIT = 50;
+const RERANK_INPUT_LIMIT = 50;
 
 // Cosine distance threshold for the vector arm (#24). pgvector's <=> returns
 // distance in [0, 2]: 0 = identical vectors, 1 = orthogonal, 2 = opposite.

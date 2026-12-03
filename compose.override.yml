@@ -17,7 +17,7 @@ services:
       context: .
       dockerfile: packages/bench/Dockerfile
     profiles: ["bench"]
-    # Match the host user so corpus/golden/results written through the bind
+    # Match the host user so questions/summaries written through the bind
     # mount stay editable. Override with BENCH_UID/BENCH_GID on other machines.
     user: "${BENCH_UID:-1000}:${BENCH_GID:-1000}"
     working_dir: /app/packages/bench
@@ -28,20 +28,12 @@ services:
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
       EMBEDDING_DIM: ${EMBEDDING_DIM:-768}
-      CHAT_MODEL: ${CHAT_MODEL:-llama3.2}
-      RERANK_MODEL: ${RERANK_MODEL:-llama3.2}
-      # Retrieval benches never rerank implicitly; `bench run --rerank` opts in.
-      RERANK_ENABLED: "false"
       VECTOR_DISTANCE_THRESHOLD: ${VECTOR_DISTANCE_THRESHOLD:-0.5}
-      # Read the host worktree for git SHA/dirty, not the clean image copy.
-      BENCH_REPO_DIR: /repo
-      GIT_OPTIONAL_LOCKS: "0"
     volumes:
       - ./packages/bench:/app/packages/bench
       # Keep the image's ts-node/kyro-api links underneath the bench mount.
       - bench_node_modules:/app/packages/bench/node_modules
       - ./packages/api/src:/app/packages/api/src
-      - ./:/repo:ro
     depends_on:
       postgres:
         condition: service_healthy

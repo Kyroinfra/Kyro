@@ -9,10 +9,9 @@ import { z } from 'zod';
 
 const { chatModel: CHAT_MODEL } = config;
 
-// Answer generation: low temperature for factual grounding. Deterministic
-// enough for benchmarks, still readable for users.
-export const ASK_TEMPERATURE = 0.2;
-export const DEFAULT_TOP_K = 8;
+// Answer generation: low temperature for factual grounding.
+const ASK_TEMPERATURE = 0.2;
+const DEFAULT_TOP_K = 8;
 
 export const askSchema = z.object({
   filters: z.record(z.string(), z.union([z.string(), z.array(z.string())])).optional(),

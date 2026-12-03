@@ -19,11 +19,11 @@ export const RERANK_CONCURRENCY = 4;
 
 // Longer context = more accurate but slower; 512 chars (~128 tokens) is a
 // good default.
-export const RERANK_CONTEXT_CHARS = 512;
+const RERANK_CONTEXT_CHARS = 512;
 
 // Deterministic scoring: one digit, stop at the first token boundary.
-export const RERANK_TEMPERATURE = 0;
-export const RERANK_NUM_PREDICT = 4;
+const RERANK_TEMPERATURE = 0;
+const RERANK_NUM_PREDICT = 4;
 
 export interface RerankCandidate {
   // Opaque ID — lets the caller identify this candidate back (typically

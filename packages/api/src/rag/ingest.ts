@@ -15,7 +15,7 @@ import { embed } from './ollama';
 
 // How many chunk texts make up ONE /api/embed HTTP request (#36 — before,
 // this only sliced the loop while every text still got its own request).
-export const EMBED_BATCH_SIZE = 32;
+const EMBED_BATCH_SIZE = 32;
 
 export interface EmbedFileOptions {
   fileId:        string;

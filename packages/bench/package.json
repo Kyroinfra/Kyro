@@ -2,14 +2,10 @@
   "name": "kyro-bench",
   "version": "1.0.0",
   "private": true,
-  "description": "RAG performance and retrieval-quality benchmarks for Kyro",
+  "description": "Tiny RAG retrieval quality and latency benchmark for Kyro",
   "type": "commonjs",
   "scripts": {
-    "bench": "ts-node --project tsconfig.json src/cli.ts",
-    "bench:run": "ts-node --project tsconfig.json src/cli.ts run",
-    "bench:compare": "ts-node --project tsconfig.json src/cli.ts compare",
-    "bench:corpus": "ts-node --project tsconfig.json src/cli.ts corpus",
-    "bench:list": "ts-node --project tsconfig.json src/cli.ts list",
+    "bench:tiny": "ts-node --project tsconfig.json src/tiny.ts",
     "typecheck": "tsc --noEmit --project tsconfig.json"
   },
   "dependencies": {
