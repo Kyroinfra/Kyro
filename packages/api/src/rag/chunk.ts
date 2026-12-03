@@ -12,7 +12,7 @@
 // Chunking thresholds (characters, not tokens — UTF-16 code units, i.e. the
 // JS string .length, so behaviour is deterministic for any input)
 const CHUNK_MAX_CHARS     = 1200; // primary chunk size ceiling (the fixed
-                                 // overlap of the next chunk rides on top)
+                                  // overlap of the next chunk rides on top)
 const CHUNK_OVERLAP_CHARS = 200;  // tail of prev chunk prepended as context
 
 export interface TextChunk {

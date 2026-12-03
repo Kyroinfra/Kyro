@@ -36,6 +36,28 @@ type Question struct {
 	Unanswerable bool   `json:"unanswerable"` // no right answer exists in the corpus
 }
 
+// One question's result. Saved so two runs can be compared question by question.
+type QuestionResult struct {
+	ID        string `json:"id"`
+	Type      string `json:"type"`
+	Rank      int    `json:"rank"` // 0 = miss
+	LatencyMs int64  `json:"latency_ms"`
+}
+
+// toResults turns the in-memory rows into the list we save.
+func toResults(rows []Scored) []QuestionResult {
+	out := make([]QuestionResult, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, QuestionResult{
+			ID:        r.Q.ID,
+			Type:      r.Q.Type,
+			Rank:      r.Rank,
+			LatencyMs: r.Latency.Milliseconds(),
+		})
+	}
+	return out
+}
+
 func loadQuestions(path string) ([]Question, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -258,14 +280,15 @@ func main() {
 
 	// Save everything so runs can be compared later.
 	saved := struct {
-		Label   string   `json:"label"`
-		Mode    string   `json:"mode"`
-		Commit  string   `json:"commit"`
-		Time    string   `json:"time"`
-		K       int      `json:"k"`
-		Overall Summary  `json:"overall"`
-		Misses  []string `json:"misses"`
-	}{*label, *mode, gitCommit(), time.Now().Format(time.RFC3339), *k, overall, misses}
+		Label   string           `json:"label"`
+		Mode    string           `json:"mode"`
+		Commit  string           `json:"commit"`
+		Time    string           `json:"time"`
+		K       int              `json:"k"`
+		Overall Summary          `json:"overall"`
+		Misses  []string         `json:"misses"`
+		Results []QuestionResult `json:"results"`
+	}{*label, *mode, gitCommit(), time.Now().Format(time.RFC3339), *k, overall, misses, toResults(rows)}
 
 	if err := os.MkdirAll(*outDir, 0o755); err != nil {
 		fatal("%v", err)

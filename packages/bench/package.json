@@ -1,0 +1,20 @@
+{
+  "name": "kyro-bench",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tiny RAG retrieval quality and latency benchmark for Kyro",
+  "type": "commonjs",
+  "scripts": {
+    "bench:tiny": "ts-node --project tsconfig.json src/tiny.ts",
+    "typecheck": "tsc --noEmit --project tsconfig.json"
+  },
+  "dependencies": {
+    "kyro-api": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "ts-node": "^10.9.2",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.2"
+  }
+}

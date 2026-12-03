@@ -3,6 +3,11 @@
   "version": "1.0.0",
   "description": "Kyro SaaS Backend",
   "main": "dist/index.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./bench": "./src/bench-exports.ts",
+    "./package.json": "./package.json"
+  },
   "scripts": {
     "dev": "nodemon src/index.ts",
     "migrate": "ts-node src/db/migrate.ts",
