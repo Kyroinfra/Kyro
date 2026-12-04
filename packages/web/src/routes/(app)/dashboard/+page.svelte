@@ -1,608 +1,531 @@
 <script lang="ts">
-  import Card from '$lib/components/ui/Card.svelte';
-  import PageHeader from '$lib/components/PageHeader.svelte';
-  import Badge from '$lib/components/ui/Badge.svelte';
-  import { Key, File, Usage, Settings, Collection, Chat } from '$lib/components/icons';
-  import { formatBytes, formatDate, formatDateTime } from '$lib/utils/format';
+    import PageHeader from "$lib/components/PageHeader.svelte";
+    import Badge from "$lib/components/ui/Badge.svelte";
+    import {
+        Key,
+        File,
+        Usage,
+        Settings,
+        Collection,
+        Chat,
+    } from "$lib/components/icons";
+    import { formatBytes } from "$lib/utils/format";
 
-  interface Props {
-    data: {
-      stats: {
-        totalRequests: number;
-        totalStorage: number;
-        totalBytesIn: number;
-        totalBytesOut: number;
-        activeApiKeys: number;
-        totalMembers: number;
-        storageLimit: number;
-      };
-      recentKeys: Array<{
-        id: string;
-        name: string;
-        prefix: string;
-        scopes: string[];
-        lastUsedAt: string | null;
-        revokedAt: string | null;
-        createdAt: string;
-      }>;
-      members: Array<{
-        id: string;
-        email: string;
-        role: string;
-      }>;
-    };
-  }
+    interface Props {
+        data: {
+            stats: {
+                totalRequests: number;
+                totalStorage: number;
+                totalBytesIn: number;
+                totalBytesOut: number;
+                activeApiKeys: number;
+                totalMembers: number;
+                storageLimit: number;
+            };
+            recentKeys: Array<{
+                id: string;
+                name: string;
+                prefix: string;
+                scopes: string[];
+                lastUsedAt: string | null;
+                revokedAt: string | null;
+                createdAt: string;
+            }>;
+            members: Array<{
+                id: string;
+                email: string;
+                role: string;
+            }>;
+        };
+    }
 
-  let { data }: Props = $props();
+    let { data }: Props = $props();
+    let keysOpen = $state(false);
 
-  const storageUsedPct = $derived(
-    Math.min(100, Math.round((data.stats.totalStorage / data.stats.storageLimit) * 100))
-  );
+    const storageUsedPct = $derived(
+        Math.min(
+            100,
+            Math.round(
+                (data.stats.totalStorage / data.stats.storageLimit) * 100,
+            ),
+        ),
+    );
 
-  const storageColor = $derived(
-    storageUsedPct >= 90 ? 'var(--color-danger)' :
-    storageUsedPct >= 70 ? 'var(--color-warning)' :
-    'var(--color-text-muted)'
-  );
+    const storageColor = $derived(
+        storageUsedPct >= 90
+            ? "var(--color-danger)"
+            : storageUsedPct >= 70
+              ? "var(--color-warning)"
+              : "var(--color-text-muted)",
+    );
 
-  const quickActions = [
-    { href: '/dashboard/keys',        label: 'Create API Key',    icon: Key },
-    { href: '/dashboard/files',       label: 'Upload File',       icon: File },
-    { href: '/dashboard/collections', label: 'New Collection',    icon: Collection },
-    { href: '/dashboard/ask',         label: 'Ask Your Files',    icon: Chat },
-    { href: '/dashboard/usage',       label: 'View Analytics',    icon: Usage },
-    { href: '/dashboard/settings',    label: 'Settings',          icon: Settings },
-  ];
+    const quickActions = [
+        { href: "/dashboard/keys", label: "Create API Key", icon: Key },
+        { href: "/dashboard/files", label: "Upload File", icon: File },
+        {
+            href: "/dashboard/collections",
+            label: "New Collection",
+            icon: Collection,
+        },
+        { href: "/dashboard/ask", label: "Ask Your Files", icon: Chat },
+        { href: "/dashboard/usage", label: "View Analytics", icon: Usage },
+        { href: "/dashboard/settings", label: "Settings", icon: Settings },
+    ];
 
-  function lastUsedLabel(ts: string | null): string {
-    if (!ts) return 'never used';
-    const diff = Date.now() - new Date(ts).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 2)  return 'used just now';
-    if (mins < 60) return `used ${mins}m ago`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24)  return `used ${hrs}h ago`;
-    return `used ${Math.floor(hrs / 24)}d ago`;
-  }
+    function lastUsedLabel(ts: string | null): string {
+        if (!ts) return "never used";
+        const diff = Date.now() - new Date(ts).getTime();
+        const mins = Math.floor(diff / 60000);
+        if (mins < 2) return "used just now";
+        if (mins < 60) return `used ${mins}m ago`;
+        const hrs = Math.floor(mins / 60);
+        if (hrs < 24) return `used ${hrs}h ago`;
+        return `used ${Math.floor(hrs / 24)}d ago`;
+    }
 </script>
 
 <svelte:head>
-  <title>Dashboard - Kyro</title>
+    <title>Dashboard - Kyro</title>
 </svelte:head>
 
 <div class="dashboard">
+    <!-- <PageHeader command="dashboard.sh" /> -->
 
-  <PageHeader command="dashboard.sh" />
+    <!-- Stats -->
+    <section class="stats">
+        <div class="stat">
+            <span class="stat-label">API keys</span>
+            <span class="stat-value">{data.stats.activeApiKeys}</span>
+            <span class="stat-sub">active</span>
+        </div>
 
-  <div class="section-label">// statistics</div>
-  <div class="stats-grid">
+        <div class="stat">
+            <span class="stat-label">Requests</span>
+            <span class="stat-value"
+                >{data.stats.totalRequests.toLocaleString()}</span
+            >
+            <span class="stat-sub">all time</span>
+        </div>
 
-    <Card>
-      <div class="stat-card">
-        <div class="stat-header">
-          <span class="stat-icon"><Key size={12} /></span>
-          <span class="stat-label">API Keys</span>
-        </div>
-        <div class="stat-value">
-          <span class="bracket">[</span><span class="value">{data.stats.activeApiKeys}</span><span class="bracket">]</span>
-        </div>
-        <div class="stat-sub">active keys</div>
-      </div>
-    </Card>
-
-    <Card>
-      <div class="stat-card">
-        <div class="stat-header">
-          <span class="stat-icon"><Usage size={12} /></span>
-          <span class="stat-label">Requests</span>
-        </div>
-        <div class="stat-value">
-          <span class="bracket">[</span><span class="value">{data.stats.totalRequests.toLocaleString()}</span><span class="bracket">]</span>
-        </div>
-        <div class="stat-sub">total all time</div>
-      </div>
-    </Card>
-
-    <Card>
-      <div class="stat-card">
-        <div class="stat-header">
-          <span class="stat-icon"><File size={12} /></span>
-          <span class="stat-label">Storage</span>
-        </div>
-        <div class="stat-value">
-          <span class="bracket">[</span><span class="value">{formatBytes(data.stats.totalStorage)}</span><span class="bracket">]</span>
-        </div>
-        <div class="stat-sub storage-sub" style="color: {storageColor}">
-          {storageUsedPct}% of the {formatBytes(data.stats.storageLimit)} deployment cap
-        </div>
-        <div class="storage-bar">
-          <div class="storage-fill" style="width: {storageUsedPct}%; background: {storageColor}"></div>
-        </div>
-      </div>
-    </Card>
-
-    <Card>
-      <div class="stat-card">
-        <div class="stat-header">
-          <span class="stat-label">Members</span>
-        </div>
-        <div class="stat-value">
-          <span class="bracket">[</span><span class="value">{data.stats.totalMembers}</span><span class="bracket">]</span>
-        </div>
-        {#if data.members.length > 0}
-          <div class="stat-sub">{data.members[0].role}{data.stats.totalMembers > 1 ? ` + ${data.stats.totalMembers - 1} more` : ''}</div>
-        {:else}
-          <div class="stat-sub">in your org</div>
-        {/if}
-      </div>
-    </Card>
-
-  </div>
-
-  <div class="panels-grid">
-
-    <Card padding="none">
-      <div class="panel">
-        <div class="panel-header">
-          <span class="panel-title">// api keys</span>
-          <a href="/dashboard/keys" class="panel-link">manage →</a>
-        </div>
-        {#if data.recentKeys.length === 0}
-          <div class="panel-empty">
-            <span>No keys yet.</span>
-            <a href="/dashboard/keys">Create one →</a>
-          </div>
-        {:else}
-          {#each data.recentKeys as key}
-            <div class="key-row">
-              <span class="key-dot" class:key-dot-active={!key.revokedAt} class:key-dot-revoked={!!key.revokedAt}></span>
-              <div class="key-info">
-                <span class="key-name">{key.name}</span>
-                <span class="key-meta">{key.prefix}*** · {lastUsedLabel(key.lastUsedAt)}</span>
-              </div>
-              {#if key.revokedAt}
-                <Badge variant="default">revoked</Badge>
-              {:else}
-                <Badge variant="success">active</Badge>
-              {/if}
+        <div class="stat">
+            <span class="stat-label">Storage</span>
+            <span class="stat-value"
+                >{formatBytes(data.stats.totalStorage)}</span
+            >
+            <span class="stat-sub" style="color: {storageColor}">
+                {storageUsedPct}% of {formatBytes(data.stats.storageLimit)}
+            </span>
+            <div class="bar">
+                <div
+                    class="bar-fill"
+                    style="width: {storageUsedPct}%; background: {storageColor}"
+                ></div>
             </div>
-          {/each}
+        </div>
+
+        <div class="stat">
+            <span class="stat-label">Members</span>
+            <span class="stat-value">{data.stats.totalMembers}</span>
+            {#if data.members.length > 0}
+                <span class="stat-sub"
+                    >{data.members[0].role}{data.stats.totalMembers > 1
+                        ? ` + ${data.stats.totalMembers - 1} more`
+                        : ""}</span
+                >
+            {:else}
+                <span class="stat-sub">in your org</span>
+            {/if}
+        </div>
+    </section>
+
+    <!-- quick actions -->
+    <section class="block">
+        <div class="block-head">
+            <h2>Quick actions</h2>
+        </div>
+
+        <div class="actions">
+            {#each quickActions as action}
+                <a href={action.href} class="action">
+                    <action.icon size={14} />
+                    <span>{action.label}</span>
+                </a>
+            {/each}
+        </div>
+    </section>
+    <!-- API keys -->
+    <section class="block">
+        <div class="block-head">
+            <button
+                type="button"
+                class="toggle"
+                aria-expanded={keysOpen}
+                aria-controls="keys-panel"
+                onclick={() => (keysOpen = !keysOpen)}
+            >
+                <svg
+                    class="chevron"
+                    class:open={keysOpen}
+                    viewBox="0 0 24 24"
+                    width="14"
+                    height="14"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M9 6l6 6-6 6" />
+                </svg>
+                <h2>API keys</h2>
+            </button>
+            <a href="/dashboard/keys">Manage</a>
+        </div>
+
+        {#if keysOpen}
+            <div id="keys-panel">
+                {#if data.recentKeys.length === 0}
+                    <p class="empty">
+                        No keys yet. <a href="/dashboard/keys">Create one</a>
+                    </p>
+                {:else}
+                    <ul class="list">
+                        {#each data.recentKeys as key}
+                            <li class="row">
+                                <div class="row-main">
+                                    <span class="row-title">{key.name}</span>
+                                    <span class="row-meta"
+                                        >{key.prefix}*** · {lastUsedLabel(
+                                            key.lastUsedAt,
+                                        )}</span
+                                    >
+                                </div>
+                                {#if key.revokedAt}
+                                    <Badge variant="default">revoked</Badge>
+                                {:else}
+                                    <Badge variant="success">active</Badge>
+                                {/if}
+                            </li>
+                        {/each}
+                    </ul>
+                {/if}
+            </div>
         {/if}
-      </div>
-    </Card>
+    </section>
 
-    <Card padding="none">
-      <div class="panel">
-        <div class="panel-header">
-          <span class="panel-title">// bandwidth</span>
-          <a href="/dashboard/usage" class="panel-link">details →</a>
-        </div>
-        <div class="bw-rows">
-          <div class="bw-row">
-            <span class="bw-label">Data In</span>
-            <span class="bw-value">{formatBytes(data.stats.totalBytesIn)}</span>
-          </div>
-          <div class="bw-divider"></div>
-          <div class="bw-row">
-            <span class="bw-label">Data Out</span>
-            <span class="bw-value">{formatBytes(data.stats.totalBytesOut)}</span>
-          </div>
-          <div class="bw-divider"></div>
-          <div class="bw-row">
-            <span class="bw-label">Total Requests</span>
-            <span class="bw-value">{data.stats.totalRequests.toLocaleString()}</span>
-          </div>
+    <!-- Bandwidth -->
+    <section class="block">
+        <div class="block-head">
+            <h2>Bandwidth</h2>
+            <a href="/dashboard/usage">Details</a>
         </div>
 
-        <div class="storage-section">
-          <div class="storage-row">
-            <span class="bw-label">Storage</span>
-            <span class="bw-value" style="color: {storageColor}">{formatBytes(data.stats.totalStorage)} / {formatBytes(data.stats.storageLimit)}</span>
-          </div>
-          <div class="storage-track">
-            <div class="storage-fill-wide" style="width: {storageUsedPct}%; background: {storageColor}"></div>
-          </div>
-          <div class="storage-footer">
-            <span class="storage-pct" style="color: {storageColor}">{storageUsedPct}% used</span>
-            <span class="storage-free">{formatBytes(Math.max(0, data.stats.storageLimit - data.stats.totalStorage))} left of cap</span>
-          </div>
-        </div>
-      </div>
-    </Card>
-
-  </div>
-
-  <div class="section-label">// quick actions</div>
-  <div class="actions-grid">
-    {#each quickActions as action}
-      <a href={action.href} class="action-card">
-        <span class="action-icon"><action.icon size={13} /></span>
-        <span class="action-marker">›</span>
-        <span class="action-label">{action.label}</span>
-      </a>
-    {/each}
-  </div>
-
+        <ul class="list">
+            <li class="row">
+                <span class="row-meta">Data in</span>
+                <span class="row-value"
+                    >{formatBytes(data.stats.totalBytesIn)}</span
+                >
+            </li>
+            <li class="row">
+                <span class="row-meta">Data out</span>
+                <span class="row-value"
+                    >{formatBytes(data.stats.totalBytesOut)}</span
+                >
+            </li>
+            <li class="row">
+                <span class="row-meta">Total requests</span>
+                <span class="row-value"
+                    >{data.stats.totalRequests.toLocaleString()}</span
+                >
+            </li>
+            <li class="row">
+                <span class="row-meta">Storage left</span>
+                <span class="row-value"
+                    >{formatBytes(
+                        Math.max(
+                            0,
+                            data.stats.storageLimit - data.stats.totalStorage,
+                        ),
+                    )}</span
+                >
+            </li>
+        </ul>
+    </section>
 </div>
 
 <style>
-  .dashboard {
-    max-width: 920px;
-  }
-
-  /* ── Section label ── */
-  .section-label {
-    font-family: var(--font-mono);
-    font-size: var(--font-size-2xs);
-    color: var(--color-text-ghost);
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    margin-bottom: var(--space-3);
-  }
-
-  /* ── Stats grid ── */
-  .stats-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--space-3);
-    margin-bottom: var(--space-6);
-  }
-
-  .stat-card {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .stat-header {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin-bottom: 4px;
-  }
-
-  .stat-icon {
-    color: var(--color-text-muted);
-    display: flex;
-    opacity: 0.6;
-  }
-
-  .stat-label {
-    font-family: var(--font-mono);
-    font-size: var(--font-size-2xs);
-    color: var(--color-text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-
-  .stat-value {
-    font-family: var(--font-mono);
-    font-size: var(--font-size-xl);
-    font-weight: 600;
-    color: var(--color-text);
-    line-height: 1.2;
-  }
-
-  .bracket {
-    color: var(--color-text-muted);
-  }
-
-  .value {
-    color: var(--color-text);
-  }
-
-  .stat-sub {
-    font-family: var(--font-mono);
-    font-size: var(--font-size-2xs);
-    color: var(--color-text-muted);
-    margin-top: 2px;
-  }
-
-  .storage-bar {
-    height: 2px;
-    background: var(--color-bg-4);
-    border-radius: 2px;
-    overflow: hidden;
-    margin-top: var(--space-2);
-  }
-
-  .storage-fill {
-    height: 100%;
-    border-radius: 2px;
-    transition: width 0.3s ease;
-  }
-
-  /* ── Panels grid ── */
-  .panels-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-3);
-    margin-bottom: var(--space-6);
-  }
-
-  .panel {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .panel-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .panel-title {
-    font-family: var(--font-mono);
-    font-size: var(--font-size-2xs);
-    color: var(--color-text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-  }
-
-  .panel-link {
-    font-family: var(--font-mono);
-    font-size: var(--font-size-2xs);
-    color: var(--color-text-muted);
-    transition: color 0.1s ease;
-  }
-
-  .panel-link:hover {
-    color: var(--color-text-dim);
-  }
-
-  .panel-empty {
-    padding: var(--space-5) var(--space-4);
-    display: flex;
-    gap: var(--space-2);
-    font-family: var(--font-mono);
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-  }
-
-  .panel-empty a {
-    color: var(--color-text-dim);
-  }
-
-  /* Key rows */
-  .key-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .key-row:last-child {
-    border-bottom: none;
-  }
-
-  .key-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-
-  .key-dot-active {
-    background: var(--color-success);
-    box-shadow: 0 0 5px rgba(0, 204, 102, 0.4);
-  }
-
-  .key-dot-revoked {
-    background: var(--color-text-muted);
-  }
-
-  .key-info {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .key-name {
-    font-family: var(--font-mono);
-    font-size: var(--font-size-xs);
-    color: var(--color-text);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .key-meta {
-    font-family: var(--font-mono);
-    font-size: var(--font-size-2xs);
-    color: var(--color-text-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  /* Bandwidth rows */
-  .bw-rows {
-    padding: var(--space-2) 0;
-  }
-
-  .bw-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: var(--space-2) var(--space-4);
-  }
-
-  .bw-label {
-    font-family: var(--font-mono);
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-  }
-
-  .bw-value {
-    font-family: var(--font-mono);
-    font-size: var(--font-size-xs);
-    color: var(--color-text);
-    font-weight: 600;
-  }
-
-  .bw-divider {
-    height: 1px;
-    background: var(--color-border);
-    margin: 0 var(--space-4);
-  }
-
-  .storage-section {
-    border-top: 1px solid var(--color-border);
-    padding: var(--space-3) var(--space-4);
-    margin-top: var(--space-1);
-  }
-
-  .storage-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: var(--space-2);
-  }
-
-  .storage-track {
-    height: 3px;
-    background: var(--color-bg-4);
-    border-radius: 2px;
-    overflow: hidden;
-    margin-bottom: var(--space-2);
-  }
-
-  .storage-fill-wide {
-    height: 100%;
-    border-radius: 2px;
-    transition: width 0.3s ease;
-  }
-
-  .storage-footer {
-    display: flex;
-    justify-content: space-between;
-  }
-
-  .storage-pct {
-    font-family: var(--font-mono);
-    font-size: var(--font-size-2xs);
-    font-weight: 600;
-  }
-
-  .storage-free {
-    font-family: var(--font-mono);
-    font-size: var(--font-size-2xs);
-    color: var(--color-text-muted);
-  }
-
-  /* ── Quick actions ── */
-  .actions-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--space-2);
-  }
-
-  .action-card {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    background: var(--color-bg-2);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    text-decoration: none;
-    transition: border-color 0.1s ease, background 0.1s ease;
-  }
-
-  .action-card:hover {
-    border-color: var(--color-border-hover);
-    background: var(--color-bg-3);
-  }
-
-  .action-icon {
-    display: flex;
-    color: var(--color-text-muted);
-    opacity: 0.6;
-  }
-
-  .action-marker {
-    font-family: var(--font-mono);
-    color: var(--color-success);
-    font-weight: 600;
-    font-size: var(--font-size-sm);
-  }
-
-  .action-label {
-    font-family: var(--font-mono);
-    font-size: var(--font-size-sm);
-    color: var(--color-text);
-  }
-
-  /* ── Responsive ── */
-
-  /* Tablet: 2-col stats, 1-col panels */
-  @media (max-width: 860px) {
-    .stats-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-
-    .panels-grid {
-      grid-template-columns: 1fr;
-    }
-
-    .actions-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  /* Mobile: full single column */
-  @media (max-width: 540px) {
     .dashboard {
-      max-width: 100%;
+        --line: var(--color-border);
+        max-width: 880px;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-8);
+        color: var(--color-text);
     }
 
-    .stats-grid {
-      grid-template-columns: repeat(2, 1fr);
-      gap: var(--space-2);
+    a {
+        color: var(--color-text-dim);
+    }
+    a:hover {
+        color: var(--color-text);
+    }
+    a:focus-visible {
+        outline: 1px solid var(--color-text);
+        outline-offset: 3px;
+    }
+
+    /* Stats */
+    .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+    }
+
+    .stat {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+        padding: var(--space-5) var(--space-4);
+        border-left: 1px solid var(--line);
+    }
+    .stat:first-child {
+        border-left: none;
+        padding-left: 0;
+    }
+
+    .stat-label {
+        font-size: var(--font-size-sm);
+        color: var(--color-text-muted);
     }
 
     .stat-value {
-      font-size: var(--font-size-lg);
+        font-size: clamp(24px, 3.5vw, 34px);
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
     }
 
-    .panels-grid {
-      grid-template-columns: 1fr;
-      gap: var(--space-2);
+    .stat-sub {
+        font-size: var(--font-size-sm);
+        color: var(--color-text-muted);
     }
 
-    .actions-grid {
-      grid-template-columns: repeat(2, 1fr);
-      gap: var(--space-2);
+    .bar {
+        height: 2px;
+        margin-top: var(--space-2);
+        background: var(--line);
+        overflow: hidden;
+    }
+    .bar-fill {
+        height: 100%;
+        transition: width 0.3s ease;
     }
 
-    .action-card {
-      padding: var(--space-2) var(--space-3);
+    /* Blocks */
+    .block-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding-bottom: var(--space-3);
+        border-bottom: 1px solid var(--line);
     }
 
-    .action-label {
-      font-size: var(--font-size-xs);
+    h2 {
+        font-size: var(--font-size-base);
+        font-weight: 600;
     }
 
-    /* On small screens, hide bandwidth panel detail in favour of storage stat card */
-    .bw-row:last-child,
-    .bw-divider:last-of-type {
-      display: none;
-    }
-  }
-
-  /* Very small: single column actions */
-  @media (max-width: 360px) {
-    .stats-grid {
-      grid-template-columns: 1fr 1fr;
+    .block-head a {
+        font-size: var(--font-size-sm);
     }
 
-    .actions-grid {
-      grid-template-columns: 1fr;
+    .list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
     }
-  }
+
+    .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-4);
+        padding: var(--space-3) 0;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .row-main {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .row-title {
+        font-size: var(--font-size-sm);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .row-meta {
+        font-size: var(--font-size-sm);
+        color: var(--color-text-muted);
+    }
+
+    .row-value {
+        font-size: var(--font-size-sm);
+        font-weight: 600;
+    }
+
+    .empty {
+        padding: var(--space-4) 0;
+        font-size: var(--font-size-sm);
+        color: var(--color-text-muted);
+    }
+
+    /* Quick actions: parallelograms */
+    .actions {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: var(--space-3);
+        padding-top: var(--space-4);
+    }
+
+    .action {
+        --slant: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-2);
+        height: 44px;
+        /* extra side padding keeps text clear of the slanted edges */
+        padding-inline: calc(var(--space-4) + var(--slant));
+        background: #fff;
+        color: #000;
+        border: none;
+        border-radius: 0;
+        text-decoration: none;
+        font-size: var(--font-size-sm);
+        /* parallelogram leaning right */
+        clip-path: polygon(
+            var(--slant) 0,
+            100% 0,
+            calc(100% - var(--slant)) 100%,
+            0 100%
+        );
+        transition: background 0.15s ease;
+    }
+    /* override the global `a:hover` colour so text stays black */
+    .action:hover,
+    .action:focus-visible {
+        color: #000;
+        background: #e6e6e6;
+        outline: none;
+    }
+
+    /* ── Squiggle underline on quick actions ── */
+    .action span {
+        position: relative;
+    }
+
+    .action span::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -5px;
+        height: 4px;
+        background: #000; /* black to match the text on the white button */
+
+        /* wave shape */
+        -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4' viewBox='0 0 8 4'%3E%3Cpath d='M0 2 Q2 0 4 2 T8 2' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E");
+        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4' viewBox='0 0 8 4'%3E%3Cpath d='M0 2 Q2 0 4 2 T8 2' fill='none' stroke='black' stroke-width='1'/%3E%3C/svg%3E");
+        -webkit-mask-repeat: repeat-x;
+        mask-repeat: repeat-x;
+        -webkit-mask-size: 8px 4px;
+        mask-size: 8px 4px;
+
+        /* hidden by default, revealed left → right */
+        clip-path: inset(0 100% 0 0);
+        transition: clip-path 0.25s ease;
+        pointer-events: none;
+    }
+
+    .action:hover span::after,
+    .action:focus-visible span::after {
+        clip-path: inset(0 0 0 0);
+        animation: squiggle-flow 0.6s linear infinite;
+    }
+
+    @keyframes squiggle-flow {
+        from {
+            -webkit-mask-position: 0 0;
+            mask-position: 0 0;
+        }
+        to {
+            -webkit-mask-position: 8px 0;
+            mask-position: 8px 0;
+        }
+    }
+
+    /* Responsive */
+    @media (max-width: 860px) {
+        .stats {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        .stat:nth-child(3) {
+            border-left: none;
+            padding-left: 0;
+        }
+        .stat:nth-child(n + 3) {
+            border-top: 1px solid var(--line);
+        }
+        .actions {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 540px) {
+        .dashboard {
+            gap: var(--space-6);
+        }
+        .actions {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding: 0;
+        background: none;
+        border: none;
+        color: var(--color-text);
+        font: inherit;
+        cursor: pointer;
+    }
+    .toggle:focus-visible {
+        outline: 1px solid var(--color-text);
+        outline-offset: 3px;
+    }
+
+    .chevron {
+        color: var(--color-text-muted);
+        transition: transform 0.15s ease;
+    }
+    .chevron.open {
+        transform: rotate(90deg);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .chevron,
+        .action {
+            transition: none;
+        }
+    }
 </style>
