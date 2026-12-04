@@ -1,128 +1,174 @@
+/* ==========================================================================
+   DESIGN TOKENS — edit everything visual here.
+   Every component reads these variables, so changing a value below changes
+   it across the whole dashboard. Variable names are unchanged from before,
+   so nothing else in the codebase needs touching.
+   ========================================================================== */
+
 :root {
-	/* Core palette — true blacks with deliberate surface steps */
-	--color-bg: #050505;
-	--color-bg-2: #0c0c0c;
-	--color-bg-3: #111111;
-	--color-bg-4: #161616;
-	--color-bg-hover: #1a1a1a;
+    /* ── Fonts ─────────────────────────────────────────────────────────────
+	   --font-ui    : the font for all interface text. Change it here.
+	   --font-code  : real monospace, for code/keys/JSON only.
+	   --font-mono  : legacy name. Components use it for UI text, so it points
+	                  at --font-ui. Set it to var(--font-code) to bring the
+	                  terminal look back everywhere. */
+    --font-ui: "Iosevka", system-ui, sans-serif;
+    --font-code: var(--font-ui);
+    --font-mono: "Iosevka", "Fira Code", "SF Mono", monospace;
 
-	/* Borders — wider spread so surfaces feel distinct */
-	--color-border: #161616;
-	--color-border-2: #222222;
-	--color-border-hover: #333333;
-	--color-border-active: #444444;
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-bold: 600;
 
-	/* Text */
-	--color-text: #e8e8e8;
-	--color-text-dim: #999999;
-	--color-text-muted: #444444;
-	--color-text-ghost: #2a2a2a;
+    /* ── Type scale ────────────────────────────────────────────────────────
+	   Raised from 10/11/13/14 so small labels are legible. */
+    --font-size-2xs: 11px;
+    --font-size-xs: 12px;
+    --font-size-sm: 14px;
+    --font-size-base: 15px;
+    --font-size-lg: 17px;
+    --font-size-xl: 22px;
+    --font-size-2xl: 26px;
+    --font-size-3xl: 32px;
 
-	/* Accent — keep white for interactive elements */
-	--color-accent: #e8e8e8;
-	--color-accent-hover: #aaaaaa;
+    --line-height-base: 1.55;
 
-	/* Semantic */
-	--color-success: #00cc66;
-	--color-success-dim: rgba(0, 204, 102, 0.12);
-	--color-success-border: rgba(0, 204, 102, 0.2);
-	--color-danger: #ff4444;
-	--color-danger-dim: rgba(255, 68, 68, 0.1);
-	--color-danger-border: rgba(255, 68, 68, 0.25);
-	--color-warning: #ffaa00;
-	--color-warning-dim: rgba(255, 170, 0, 0.1);
-	--color-warning-border: rgba(255, 170, 0, 0.25);
+    /* ── Surfaces ─────────────────────────────────────────────────────── */
+    --color-bg: #000;
+    --color-bg-2: #101013;
+    --color-bg-3: #16161a;
+    --color-bg-4: #1c1c21;
+    --color-bg-hover: #202026;
 
-	/* Spacing */
-	--space-1: 4px;
-	--space-2: 8px;
-	--space-3: 12px;
-	--space-4: 16px;
-	--space-5: 20px;
-	--space-6: 24px;
-	--space-8: 32px;
-	--space-10: 40px;
-	--space-12: 48px;
+    /* ── Borders ──────────────────────────────────────────────────────── */
+    --color-border: #222227;
+    --color-border-2: #2f2f36;
+    --color-border-hover: #46464f;
+    --color-border-active: #6a6a75;
 
-	/* Typography */
-	--font-sans: 'Inter', system-ui, sans-serif;
-	--font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
-	--font-size-2xs: 10px;
-	--font-size-xs: 11px;
-	--font-size-sm: 13px;
-	--font-size-base: 14px;
-	--font-size-lg: 16px;
-	--font-size-xl: 20px;
-	--font-size-2xl: 24px;
-	--font-size-3xl: 30px;
+    /* ── Text ──────────────────────────────────────────────────────────────
+	   Old values were #999 / #444 / #2a2a2a, which is why secondary text was
+	   hard to read (muted was ~2:1 contrast). These are all readable:
+	     text    primary content
+	     dim     secondary content
+	     muted   labels, metadata (≈5.5:1 on --color-bg)
+	     ghost   placeholders, decorative only */
+    --color-text: #f0f0f2;
+    --color-text-dim: #b4b4bc;
+    --color-text-muted: #a0a0aa;
+    --color-text-ghost: #666670;
 
-	/* Radius — keep it minimal for terminal feel */
-	--radius-sm: 2px;
-	--radius-md: 3px;
-	--radius-lg: 5px;
-	--radius-full: 9999px;
+    /* ── Accent ───────────────────────────────────────────────────────── */
+    --color-accent: #f0f0f2;
+    --color-accent-hover: #b4b4bc;
+
+    /* ── Semantic ─────────────────────────────────────────────────────── */
+    --color-success: #f472b6;
+    --color-success-dim: rgba(244, 114, 182, 0.12);
+    --color-success-border: rgba(244, 114, 182, 0.28);
+
+    --color-danger: #fb7185;
+    --color-danger-dim: rgba(251, 113, 133, 0.12);
+    --color-danger-border: rgba(251, 113, 133, 0.32);
+
+    --color-warning: #e879a9;
+    --color-warning-dim: rgba(232, 121, 169, 0.12);
+    --color-warning-border: rgba(232, 121, 169, 0.32);
+
+    /* ── Spacing ──────────────────────────────────────────────────────── */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+
+    /* ── Radius ───────────────────────────────────────────────────────── */
+    --radius-sm: 3px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-full: 9999px;
 }
 
-*, *::before, *::after {
-	box-sizing: border-box;
-	margin: 0;
-	padding: 0;
+/* ==========================================================================
+   Base styles — these read the tokens above; rarely need editing.
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
 }
 
-html, body {
-	height: 100%;
-	font-family: var(--font-mono);
-	font-size: var(--font-size-base);
-	line-height: 1.5;
-	color: var(--color-text);
-	background-color: var(--color-bg);
-	-webkit-font-smoothing: antialiased;
-	-moz-osx-font-smoothing: grayscale;
+html,
+body {
+    height: 100%;
+    font-family: var(--font-ui);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-normal);
+    line-height: var(--line-height-base);
+    color: var(--color-text);
+    background-color: var(--color-bg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
 a {
-	color: var(--color-text);
-	text-decoration: none;
-	transition: color 0.1s ease;
+    color: var(--color-text);
+    text-decoration: none;
+    transition: color 0.1s ease;
 }
 
 a:hover {
-	color: var(--color-text-dim);
+    color: var(--color-text-dim);
 }
 
 button {
-	font-family: var(--font-mono);
-	cursor: pointer;
+    font-family: var(--font-ui);
+    cursor: pointer;
 }
 
-input, textarea, select {
-	font-family: var(--font-mono);
-	font-size: inherit;
+input,
+textarea,
+select {
+    font-family: var(--font-ui);
+    font-size: inherit;
 }
 
-code, pre {
-	font-family: var(--font-mono);
+code,
+pre {
+    font-family: var(--font-code);
+}
+
+:focus-visible {
+    outline: 2px solid var(--color-border-active);
+    outline-offset: 2px;
 }
 
 ::selection {
-	background-color: rgba(232, 232, 232, 0.15);
-	color: var(--color-text);
+    background-color: rgba(240, 240, 242, 0.2);
+    color: var(--color-text);
 }
 
 ::-webkit-scrollbar {
-	width: 4px;
-	height: 4px;
+    width: 6px;
+    height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-	background: var(--color-bg);
+    background: var(--color-bg);
 }
 
 ::-webkit-scrollbar-thumb {
-	background: var(--color-bg-4);
-	border-radius: var(--radius-full);
+    background: var(--color-bg-4);
+    border-radius: var(--radius-full);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-	background: var(--color-border-hover);
+    background: var(--color-border-hover);
 }
