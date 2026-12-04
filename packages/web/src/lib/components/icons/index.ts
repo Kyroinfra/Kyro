@@ -12,3 +12,4 @@ export { default as Collection } from './Collection.svelte';
 export { default as Chat } from './Chat.svelte';
 export { default as Send } from './Send.svelte';
 export { default as Search } from './Search.svelte';
+export { default as Bird } from './Bird.svelte';
